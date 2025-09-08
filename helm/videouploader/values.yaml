@@ -1,0 +1,91 @@
+# Default values for videouploader
+replicaCount: 1
+
+image:
+  repository: videouploader
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 5000
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/proxy-body-size: "500m"
+    nginx.ingress.kubernetes.io/client-max-body-size: "500m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+  hosts:
+    - host: videouploader.local
+      paths:
+        - path: /videohelper(/|$)(.*)
+          pathType: ImplementationSpecific
+  tls: []
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Live555 configuration
+live555:
+  videoPath: "/home/yituadmin/lhn/downloads/live555RtspServer-opt/mediaServer/video"
+
+# RTSP Server configuration
+rtsp:
+  serverIp: "192.168.5.201"
+  serverPort: "8554"
+  
+# Volume mounts for Live555 directory
+volumes:
+  - name: live555-video
+    hostPath:
+      path: /host-video
+      type: Directory
+
+volumeMounts:
+  - name: live555-video
+    mountPath: /home/yituadmin/lhn/downloads/live555RtspServer-opt/mediaServer/video
+    readOnly: false
